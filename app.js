@@ -49,6 +49,60 @@ const STORAGE = {
   orders: "neonDemoOrders"
 };
 
+// ألوان وشعارات العلامات التجارية
+const BRAND_LOGOS = {
+  "PlayStation": {
+    slug: "playstation",
+    color: "#003791",
+    background: "rgba(0,55,145,.13)"
+  },
+  "Xbox": {
+    slug: "xbox",
+    color: "#107C10",
+    background: "rgba(16,124,16,.13)"
+  },
+  "Steam": {
+    slug: "steam",
+    color: "#66C0F4",
+    background: "rgba(102,192,244,.12)"
+  },
+  "Roblox": {
+    slug: "roblox",
+    color: "#FFFFFF",
+    background: "rgba(255,255,255,.09)"
+  },
+  "Apple": {
+    slug: "apple",
+    color: "#FFFFFF",
+    background: "rgba(255,255,255,.09)"
+  },
+  "Google Play": {
+    slug: "googleplay",
+    color: "#34A853",
+    background: "rgba(52,168,83,.12)"
+  },
+  "STC": {
+    slug: "stc",
+    color: "#7B2CBF",
+    background: "rgba(123,44,191,.14)"
+  },
+  "Mobily": {
+    slug: "mobily",
+    color: "#00AEEF",
+    background: "rgba(0,174,239,.12)"
+  },
+  "Zain": {
+    slug: "zain",
+    color: "#A4CE39",
+    background: "rgba(164,206,57,.13)"
+  },
+  "Amazon": {
+    slug: "amazon",
+    color: "#FF9900",
+    background: "rgba(255,153,0,.12)"
+  }
+};
+
 const readStore = (key, fallback) => {
   try {
     const value = JSON.parse(localStorage.getItem(key));
@@ -77,19 +131,114 @@ const regionName = region => region === "US" ? "أمريكا 🇺🇸" : "الس
 
 const getProduct = id => PRODUCTS.find(product => product.id === id);
 
-function art(product) {
-  const image = product.image || "";
-  const fallback = `
-    <div class="art-placeholder">
-      <strong>${product.brand}</strong>
-      <span>${originalValue(product)}</span>
-      <small>${regionName(product.region)}</small>
-    </div>`;
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
+  }[char]));
+}
+
+// إنشاء شعار العلامة التجارية
+function brandLogo(product) {
+  const brand = BRAND_LOGOS[product.brand];
+
+  if (!brand) {
+    return `
+      <div class="brand-wordmark">
+        ${escapeHTML(product.brand)}
+      </div>`;
+  }
+
+  // Google Play بألوانه المتعددة
+  if (product.brand === "Google Play") {
+    return `
+      <div class="google-play-mark" aria-label="Google Play">
+        <svg viewBox="0 0 80 80" width="88" height="88" role="img">
+          <defs>
+            <linearGradient id="gpBlue" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#00A1F1"/>
+              <stop offset="100%" stop-color="#0066DA"/>
+            </linearGradient>
+            <linearGradient id="gpGreen" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#00D959"/>
+              <stop offset="100%" stop-color="#00A94F"/>
+            </linearGradient>
+            <linearGradient id="gpYellow" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FFD500"/>
+              <stop offset="100%" stop-color="#FF9D00"/>
+            </linearGradient>
+            <linearGradient id="gpRed" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FF5151"/>
+              <stop offset="100%" stop-color="#E51C23"/>
+            </linearGradient>
+          </defs>
+          <path d="M13 8 L43 39 L29 53 Z" fill="url(#gpBlue)"/>
+          <path d="M13 8 L67 36 L43 39 Z" fill="url(#gpGreen)"/>
+          <path d="M43 39 L67 36 L75 41 L67 47 Z" fill="url(#gpYellow)"/>
+          <path d="M13 72 L43 39 L67 47 Z" fill="url(#gpRed)"/>
+          <path d="M13 8 L13 72 L43 39 Z" fill="url(#gpBlue)" opacity=".85"/>
+        </svg>
+      </div>`;
+  }
+
+  const logoURL = `https://cdn.simpleicons.org/${brand.slug}/${brand.color.replace("#", "")}`;
 
   return `
-    <div class="product-art">
-      <img src="${image}" alt="${product.brand}"
-        onerror="this.remove();this.parentElement.insertAdjacentHTML('beforeend', ${JSON.stringify(fallback)})">
+    <div class="brand-logo-wrap" style="
+      background:${brand.background};
+      color:${brand.color};
+    ">
+      <div class="brand-wordmark" style="color:${brand.color}">
+        ${escapeHTML(product.brand)}
+      </div>
+      <img
+        class="brand-logo-img"
+        src="${logoURL}"
+        alt="${escapeHTML(product.brand)}"
+        loading="lazy"
+        onerror="this.style.display='none'"
+        style="
+          width:92px;
+          height:76px;
+          object-fit:contain;
+          display:block;
+          position:relative;
+          z-index:2;
+        "
+      >
+    </div>`;
+}
+
+function art(product) {
+  const brand = BRAND_LOGOS[product.brand];
+  const background = brand ? brand.background : "rgba(140,90,255,.12)";
+
+  return `
+    <div class="product-art" style="
+      background:
+        radial-gradient(circle at 50% 45%, ${background}, transparent 72%),
+        linear-gradient(145deg,#171323,#0d0b13);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex-direction:column;
+      position:relative;
+      overflow:hidden;
+      min-height:150px;
+    ">
+      <div class="brand-logo-area" style="
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        width:100%;
+        min-height:105px;
+      ">
+        ${brandLogo(product)}
+      </div>
+
       <span class="art-value">${originalValue(product)}</span>
     </div>`;
 }
@@ -223,7 +372,9 @@ function getCart() {
 
 function updateCount() {
   const count = getCart().reduce((total, item) => total + item.quantity, 0);
-  document.querySelectorAll(".cart-count").forEach(element => {
+
+  // يدعم المعرف المستخدم في صفحات NEON وكذلك الكلاس القديم
+  document.querySelectorAll("#cartCount, .cart-count").forEach(element => {
     element.textContent = count;
   });
 }
@@ -269,6 +420,7 @@ function renderCart() {
   const items = cart.map(item => {
     const product = getProduct(item.id);
     if (!product) return "";
+
     return `
       <div class="cart-row">
         ${art(product)}
@@ -368,12 +520,6 @@ function renderAccount() {
     </div>`;
 }
 
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;"
-  }[char]));
-}
-
 function renderFAQ() {
   const container = document.getElementById("faqContent");
   if (!container) return;
@@ -384,10 +530,10 @@ function renderFAQ() {
     ["لماذا توجد بطاقات أمريكية وسعودية؟", "لأن بعض البطاقات تعمل في مناطق محددة فقط. يجب أن تتطابق منطقة البطاقة مع منطقة حسابك."],
     ["هل الأسعار نهائية؟", "لا. أسعار البيع تعتمد على تكلفة المورد والتوفر والضرائب ورسوم الدفع."],
     ["كيف يعمل نظام النقاط؟", "الخطة المقترحة تمنح 10 نقاط لكل ريال في الطلبات المدفوعة والمكتملة، وسيتم تفعيلها بعد إطلاق النظام الحقيقي."],
-    ["هل الصور رسمية؟", "الصور التصميمية المؤقتة ليست صورًا رسمية. سيتم استخدام مواد معتمدة عند توفرها."]
+    ["هل الصور رسمية؟", "الشعارات المعروضة للتعريف بالعلامات التجارية، وليست صورًا رسمية لبطاقات الشحن أو دليلًا على وجود اعتماد أو شراكة."]
   ];
 
-  container.innerHTML = questions.map((item, index) => `
+  container.innerHTML = questions.map(item => `
     <details class="faq-item">
       <summary>${item[0]}</summary>
       <p>${item[1]}</p>
